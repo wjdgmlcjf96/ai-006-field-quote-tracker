@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출장기사 견적서 매니저</title>
+<style>
+  :root{ --primary:#0f766e; --primary-dark:#0b5a54; --bg:#f5f7f7; --card:#fff; --text:#222; --sub:#6b7280; --danger:#e5484d; --border:#e2e6e5; --warn:#f59e0b; }
+  *{box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;margin:0;background:var(--bg);color:var(--text);}
+  header{background:var(--primary);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;}
+  header h1{font-size:18px;margin:0;}
+  header .badge{font-size:11px;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:10px;}
+  nav{display:flex;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;}
+  nav button{flex:1;padding:12px 4px;border:none;background:none;font-size:13px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;}
+  nav button.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
+  main{max-width:760px;margin:0 auto;padding:16px;}
+  .view{display:none;} .view.active{display:block;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;}
+  .card h2{font-size:15px;margin:0 0 10px;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:8px;}
+  textarea{min-height:50px;resize:vertical;}
+  label{font-size:12px;color:var(--sub);display:block;margin-bottom:2px;}
+  button.btn{padding:9px 14px;border:none;border-radius:8px;background:var(--primary);color:#fff;font-size:14px;cursor:pointer;}
+  button.btn:hover{background:var(--primary-dark);}
+  button.btn.secondary{background:#e6f3f1;color:var(--primary);}
+  button.btn.danger{background:#fdecec;color:var(--danger);}
+  button.btn.small{padding:5px 10px;font-size:12px;}
+  .item-row{display:grid;grid-template-columns:2fr 1fr 1fr 32px;gap:6px;align-items:center;margin-bottom:6px;}
+  .item-row input{margin-bottom:0;}
+  .totalBox{font-size:16px;font-weight:700;text-align:right;padding:10px 0;color:var(--primary);}
+  .quote-item{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer;}
+  .quote-item:last-child{border-bottom:none;}
+  .quote-item .meta{font-size:12px;color:var(--sub);}
+  .empty{color:var(--sub);font-size:13px;text-align:center;padding:24px 0;}
+  .backbtn{background:none;border:none;color:var(--primary);font-size:14px;cursor:pointer;padding:0 0 10px;}
+  .photo-thumb{width:64px;height:64px;object-fit:cover;border-radius:6px;margin:4px 4px 0 0;border:1px solid var(--border);}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;}
+  .toast.show{opacity:1;}
+  #calBox{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:11px;}
+  .calCell{border:1px solid var(--border);border-radius:6px;min-height:44px;padding:3px;position:relative;}
+  .calCell .dnum{font-size:10px;color:var(--sub);}
+  .calCell .job{background:var(--primary);color:#fff;font-size:9px;border-radius:4px;padding:1px 3px;margin-top:2px;}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#e6f3f1;color:var(--primary);}
+  pre.shareText{white-space:pre-wrap;font-size:12px;background:#fafafa;border:1px dashed var(--border);border-radius:8px;padding:10px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧰 출장기사 견적서 매니저</h1>
+  <span class="badge">MVP 베타 · AI-006</span>
+</header>
+<nav>
+  <button class="navbtn active" data-view="new">새 견적서</button>
+  <button class="navbtn" data-view="list">견적 목록</button>
+  <button class="navbtn" data-view="calendar">일정</button>
+</nav>
+<main>
+
+  <!-- 새 견적서 -->
+  <section class="view active" id="view-new">
+    <div class="card">
+      <h2>고객 정보</h2>
+      <div class="row">
+        <input id="custName" placeholder="고객명">
+        <input id="custPhone" placeholder="연락처">
+      </div>
+      <label>업종</label>
+      <select id="industry" onchange="loadTemplate()">
+        <option value="설비">설비</option>
+        <option value="전기">전기</option>
+        <option value="에어컨설치">에어컨설치</option>
+      </select>
+      <label>예정 시공일</label>
+      <input id="scheduleDate" type="date">
+    </div>
+
+    <div class="card">
+      <h2>견적 항목</h2>
+      <div id="itemRows"></div>
+      <button class="btn small secondary" onclick="addItemRow('', 0, 1)">+ 항목 추가</button>
+      <div class="row" style="margin-top:10px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="vatIncluded" style="width:auto;margin:0;"> 부가세 10% 포함 계산</label>
+      </div>
+      <div class="totalBox" id="totalBox">합계: 0원</div>
+    </div>
+
+    <div class="card">
+      <h2>현장 사진 (최대 3장)</h2>
+      <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(event)">
+      <div id="photoPreview"></div>
+    </div>
+
+    <div class="card">
+      <h2>메모</h2>
+      <textarea id="memo" placeholder="특이사항, 계좌이체 안내 등"></textarea>
+    </div>
+
+    <button class="btn" onclick="saveQuote()">견적서 저장</button>
+  </section>
+
+  <!-- 목록 -->
+  <section class="view" id="view-list">
+    <div class="card">
+      <h2>고객명 검색</h2>
+      <input id="searchBox" placeholder="고객명으로 검색" oninput="renderList()">
+    </div>
+    <div class="card">
+      <h2>견적 목록 (<span id="quoteCount">0</span>건)</h2>
+      <div id="quoteList"></div>
+    </div>
+  </section>
+
+  <!-- 상세 -->
+  <section class="view" id="view-detail">
+    <button class="backbtn" onclick="showView('list')">&larr; 목록으로</button>
+    <div class="card" id="detailBox"></div>
+    <div class="card">
+      <h2>카카오 공유용 텍스트</h2>
+      <button class="btn secondary" onclick="generateShareText()">텍스트 생성 + 클립보드 복사</button>
+      <pre class="shareText" id="shareTextBox"></pre>
+    </div>
+    <button class="btn secondary" onclick="window.print()">인쇄 / PDF 저장</button>
+    <button class="btn danger" onclick="deleteQuote()">삭제</button>
+  </section>
+
+  <!-- 캘린더 -->
+  <section class="view" id="view-calendar">
+    <div class="card">
+      <h2 id="calTitle">이번 달 일정</h2>
+      <div id="calBox"></div>
+    </div>
+  </section>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'ai006_quotes';
+let currentId = null;
+
+const TEMPLATES = {
+  '설비': [['부품비',0,1],['출장비',15000,1],['작업비',30000,1]],
+  '전기': [['부품비',0,1],['출장비',15000,1],['작업비',35000,1],['배선자재비',0,1]],
+  '에어컨설치': [['실외기설치비',80000,1],['배관자재비',20000,1],['출장비',15000,1],['작업비',50000,1]]
+};
+
+function load(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }catch(e){ return []; } }
+function save(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function uid(){ return 'q_' + Date.now() + '_' + Math.floor(Math.random()*10000); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1500); }
+function escapeHtml(str){ return String(str||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function won(n){ return Number(n||0).toLocaleString('ko-KR') + '원'; }
+
+document.querySelectorAll('.navbtn').forEach(btn=>btn.addEventListener('click', ()=>showView(btn.dataset.view)));
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  if(name==='list') renderList();
+  if(name==='calendar') renderCalendar();
+}
+
+// ---------- 항목 편집 ----------
+let currentPhotos = [];
+function addItemRow(name, price, qty){
+  const wrap = document.getElementById('itemRows');
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.innerHTML = `
+    <input class="itName" placeholder="항목명" value="${escapeHtml(name)}">
+    <input class="itPrice" type="number" placeholder="단가" value="${price}">
+    <input class="itQty" type="number" placeholder="수량" value="${qty}">
+    <button class="btn danger small" onclick="this.parentElement.remove(); calcTotal();" style="padding:6px;">✕</button>`;
+  row.querySelectorAll('input').forEach(i=>i.addEventListener('input', calcTotal));
+  wrap.appendChild(row);
+  calcTotal();
+}
+function loadTemplate(){
+  document.getElementById('itemRows').innerHTML = '';
+  const tpl = TEMPLATES[document.getElementById('industry').value] || [];
+  tpl.forEach(([n,p,q])=>addItemRow(n,p,q));
+}
+function calcTotal(){
+  const rows = document.querySelectorAll('#itemRows .item-row');
+  let sum = 0;
+  rows.forEach(r=>{
+    const price = Number(r.querySelector('.itPrice').value)||0;
+    const qty = Number(r.querySelector('.itQty').value)||0;
+    sum += price*qty;
+  });
+  if(document.getElementById('vatIncluded').checked) sum = Math.round(sum*1.1);
+  document.getElementById('totalBox').textContent = '합계: ' + won(sum);
+  return sum;
+}
+document.getElementById('vatIncluded').addEventListener('change', calcTotal);
+
+function handlePhotos(e){
+  const files = Array.from(e.target.files).slice(0,3);
+  currentPhotos = [];
+  const preview = document.getElementById('photoPreview');
+  preview.innerHTML = '';
+  files.forEach(f=>{
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      currentPhotos.push(ev.target.result);
+      const img = document.createElement('img');
+      img.className = 'photo-thumb'; img.src = ev.target.result;
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function collectItems(){
+  return Array.from(document.querySelectorAll('#itemRows .item-row')).map(r=>({
+    name: r.querySelector('.itName').value.trim(),
+    price: Number(r.querySelector('.itPrice').value)||0,
+    qty: Number(r.querySelector('.itQty').value)||0
+  })).filter(i=>i.name);
+}
+
+function saveQuote(){
+  const name = document.getElementById('custName').value.trim();
+  if(!name){ toast('고객명을 입력하세요'); return; }
+  const items = collectItems();
+  if(items.length===0){ toast('견적 항목을 1개 이상 입력하세요'); return; }
+  const quotes = load();
+  quotes.push({
+    id: uid(),
+    date: todayStr(),
+    custName: name,
+    custPhone: document.getElementById('custPhone').value.trim(),
+    industry: document.getElementById('industry').value,
+    scheduleDate: document.getElementById('scheduleDate').value || '',
+    items,
+    vat: document.getElementById('vatIncluded').checked,
+    total: calcTotal(),
+    photos: currentPhotos.slice(),
+    memo: document.getElementById('memo').value.trim()
+  });
+  save(quotes);
+  // reset form
+  document.getElementById('custName').value=''; document.getElementById('custPhone').value='';
+  document.getElementById('scheduleDate').value=''; document.getElementById('memo').value='';
+  document.getElementById('photoPreview').innerHTML=''; currentPhotos=[];
+  document.getElementById('itemRows').innerHTML=''; loadTemplate();
+  toast('견적서가 저장되었습니다');
+  showView('list');
+}
+
+// ---------- 목록/상세 ----------
+function renderList(){
+  const kw = (document.getElementById('searchBox')?.value || '').trim();
+  const quotes = load().filter(q=>!kw || q.custName.includes(kw)).sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('quoteCount').textContent = quotes.length;
+  const box = document.getElementById('quoteList');
+  box.innerHTML = quotes.length===0 ? '<div class="empty">저장된 견적서가 없습니다.</div>' :
+    quotes.map(q=>`<div class="quote-item" onclick="openDetail('${q.id}')">
+      <div><strong>${escapeHtml(q.custName)}</strong><div class="meta">${escapeHtml(q.industry)} · ${q.date}</div></div>
+      <span class="pill">${won(q.total)}</span>
+    </div>`).join('');
+}
+
+function openDetail(id){
+  currentId = id;
+  const q = load().find(x=>x.id===id);
+  if(!q) return;
+  const itemsHtml = q.items.map(i=>`<div>${escapeHtml(i.name)} — ${i.qty} × ${won(i.price)} = ${won(i.price*i.qty)}</div>`).join('');
+  const photosHtml = (q.photos||[]).map(p=>`<img class="photo-thumb" src="${p}">`).join('');
+  document.getElementById('detailBox').innerHTML = `
+    <h2>${escapeHtml(q.custName)} <span class="pill">${escapeHtml(q.industry)}</span></h2>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:8px;">작성일 ${q.date} · 연락처 ${escapeHtml(q.phone||q.custPhone||'-')} · 예정 시공일 ${q.scheduleDate||'미정'}</div>
+    <div>${itemsHtml}</div>
+    <div class="totalBox">합계: ${won(q.total)} ${q.vat?'(부가세 포함)':'(부가세 별도)'}</div>
+    ${q.memo? `<div style="margin-top:8px;font-size:13px;">메모: ${escapeHtml(q.memo)}</div>` : ''}
+    <div style="margin-top:8px;">${photosHtml}</div>
+  `;
+  document.getElementById('shareTextBox').textContent = '';
+  showView('detail');
+}
+
+function deleteQuote(){
+  if(!confirm('이 견적서를 삭제할까요?')) return;
+  let quotes = load().filter(x=>x.id!==currentId);
+  save(quotes);
+  toast('삭제되었습니다');
+  showView('list');
+}
+
+function generateShareText(){
+  const q = load().find(x=>x.id===currentId);
+  let text = `[${q.custName}님 견적서]\n업종: ${q.industry}\n작성일: ${q.date}\n\n`;
+  text += q.items.map(i=>`- ${i.name}: ${i.qty} × ${won(i.price)} = ${won(i.price*i.qty)}`).join('\n');
+  text += `\n\n합계: ${won(q.total)} ${q.vat?'(부가세 포함)':'(부가세 별도)'}`;
+  if(q.scheduleDate) text += `\n예정 시공일: ${q.scheduleDate}`;
+  if(q.memo) text += `\n메모: ${q.memo}`;
+  text += `\n\n(견적서 매니저 자동 생성 — 이 텍스트를 카카오톡에 붙여넣어 전송하세요)`;
+  document.getElementById('shareTextBox').textContent = text;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(()=>toast('클립보드에 복사되었습니다')).catch(()=>toast('복사 실패 — 아래 텍스트를 직접 선택해 복사하세요'));
+  } else {
+    toast('아래 텍스트를 직접 선택해 복사하세요');
+  }
+}
+
+// ---------- 캘린더 ----------
+function renderCalendar(){
+  const quotes = load().filter(q=>q.scheduleDate);
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  document.getElementById('calTitle').textContent = `${y}년 ${m+1}월 일정`;
+  const firstDay = new Date(y,m,1).getDay();
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const box = document.getElementById('calBox');
+  box.innerHTML = '';
+  ['일','월','화','수','목','금','토'].forEach(d=>{
+    const c = document.createElement('div');
+    c.style.fontWeight='700'; c.style.textAlign='center'; c.textContent=d;
+    box.appendChild(c);
+  });
+  for(let i=0;i<firstDay;i++){ box.appendChild(document.createElement('div')); }
+  for(let d=1; d<=daysInMonth; d++){
+    const dateStr = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const jobs = quotes.filter(q=>q.scheduleDate===dateStr);
+    const cell = document.createElement('div');
+    cell.className = 'calCell';
+    cell.innerHTML = `<div class="dnum">${d}</div>` + jobs.map(j=>`<div class="job">${escapeHtml(j.custName)}</div>`).join('');
+    box.appendChild(cell);
+  }
+}
+
+// init
+loadTemplate();
+renderList();
+</script>
+</body>
+</html>
